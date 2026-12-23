@@ -89,7 +89,7 @@ class NativeRamBlock : public IOBlockStorageDevice {
   //    flush lock shared; a flush holds it exclusive, so every bit it writes names a page the sync before it made durable;
   //  - bitLock serializes Overlay::commitRun (bits, their bitmap blocks in write through, the dirty marks) and the flush timer state.
   // Lock order: page range, flush lock, bitLock; flushMutex before the flush lock. Reads take none of them.
-  static constexpr uint32_t kStagePool = 16, kRanges = 32;
+  static constexpr uint32_t kStagePool = 32, kRanges = 32;
   static constexpr uint64_t kMaxTransferBytes = 4ull << 20;   // the request size published to IOBlockStorageDriver
   static constexpr unsigned kReadExtra = 3;   // extra stage buffers one read may borrow: 4 store runs in flight (ShengUfs kReadPipe)
   uint8_t *stagePool[kStagePool] = {};
@@ -331,7 +331,7 @@ public:
             if (!buffer) break;
             stagePool[stageCount++] = buffer;
           }
-          stageFree = (1u << stageCount) - 1;
+          stageFree = (stageCount >= 32u) ? ~0u : ((1u << stageCount) - 1u);
         }
         native_data_persist_present = overlay.present;
         native_data_persist_gpt_after = native_ufs_store_gpt_check();
